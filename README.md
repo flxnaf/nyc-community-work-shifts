@@ -17,3 +17,5 @@ Run the smoke test with `./mvnw test` or `mvnw.cmd test`.
 ## Implementation reference
 
 Read the [implementation contract](docs/IMPLEMENTATION_CONTRACT.md) for the planned schema, Java interfaces, and rules shared by the UI and services.
+
+See the [unified UML design](docs/uml/NYC_Community_Work_Shifts_Unified_UML.pdf) for the use cases, class diagrams, request sequences, and browser routes.
