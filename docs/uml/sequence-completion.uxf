@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>10</zoom_level>
+  <element>
+    <id>UMLSequenceAllInOne</id>
+    <coordinates>
+      <x>10</x>
+      <y>10</y>
+      <w>1890</w>
+      <h>1750</h>
+    </coordinates>
+    <panel_attributes>title=Complete a shift, part 1: open the roster and mark a sign-up complete
+obj=Organizer~o ACTOR
+obj=Browser~ui
+obj=:OrganizerController~oc
+obj=:HttpSession~s
+obj=:BookingService~bs
+obj=H2 database~db
+
+o-&gt;&gt;&gt;ui : open the roster for one of my shifts
+ui-&gt;&gt;&gt;oc : GET /organizer/shifts/{shiftId}/roster; on=oc
+oc-&gt;&gt;&gt;s : get acting profile
+s.&gt;oc : ORGANIZER, organizerId
+oc-&gt;&gt;&gt;bs : getRoster(organizerId, shiftId)
+bs-&gt;&gt;&gt;db : SELECT organizer_id FROM shifts WHERE id = shiftId
+db.&gt;bs : owner id (or no row)
+combinedFragment=opt~o1 bs db
+bs:[organizer owns the shift]
+bs-&gt;&gt;&gt;db : SELECT signups JOIN residents WHERE shift matches
+db.&gt;bs : signup rows with resident names
+--=o1
+bs.&gt;oc : Optional of List&lt;RosterEntry&gt;
+combinedFragment=alt~a1 ui oc
+ui:[Optional is empty]
+oc.&gt;ui : "Shift not found" page
+..=a1; ui:[roster present, may be an empty list]
+oc.&gt;ui : roster page with "Mark complete" on each BOOKED row
+--=a1; off=oc
+o-&gt;&gt;&gt;ui : click "Mark complete" for a resident
+ui-&gt;&gt;&gt;oc : POST /organizer/signups/{signupId}/complete; on=oc
+oc-&gt;&gt;&gt;s : get acting profile
+s.&gt;oc : ORGANIZER, organizerId
+oc-&gt;&gt;&gt;bs : complete(organizerId, signupId)
+combinedFragment=critical~tx bs db
+bs:(one database transaction)
+bs-&gt;&gt;&gt;db : SELECT signup status and shift owner (signups JOIN shifts)
+db.&gt;bs : status and owner id (or no row)
+combinedFragment=alt~a2 bs db
+bs:[sign-up missing, or another organizer's shift]
+bs.&gt;oc : UNAVAILABLE
+..=a2; bs:[status is already COMPLETED]
+bs.&gt;oc : ALREADY_COMPLETED
+..=a2; bs:[status is BOOKED]
+bs-&gt;&gt;&gt;db : UPDATE signup SET status = COMPLETED WHERE status = BOOKED
+db.&gt;bs : 1 row updated
+bs.&gt;oc : COMPLETED
+--=a2; --=tx
+oc.&gt;ui : redirect to the roster with a message for the result; off=oc
+ui.&gt;o : roster shows the sign-up as COMPLETED</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLSequenceAllInOne</id>
+    <coordinates>
+      <x>10</x>
+      <y>1800</y>
+      <w>1130</w>
+      <h>910</h>
+    </coordinates>
+    <panel_attributes>title=Complete a shift, part 2: resident sees the completed shift and earnings
+obj=Resident~r ACTOR
+obj=Browser~ui
+obj=:ResidentController~rc
+obj=:HttpSession~s
+obj=:BookingService~bs
+obj=H2 database~db
+
+r-&gt;&gt;&gt;ui : open "My Shifts"
+ui-&gt;&gt;&gt;rc : GET /my-shifts; on=rc
+rc-&gt;&gt;&gt;s : get acting profile
+s.&gt;rc : RESIDENT, residentId
+rc-&gt;&gt;&gt;bs : getResidentShifts(residentId)
+bs-&gt;&gt;&gt;db : SELECT signups JOIN shifts WHERE resident matches
+db.&gt;bs : one row per sign-up, with its shift
+combinedFragment=loop~l1 bs db
+bs:[for each row]
+bs:earnedCents = pay if COMPLETED, else 0
+bs:add a ResidentShift to the list
+--=l1
+bs.&gt;rc : List&lt;ResidentShift&gt;
+rc.&gt;ui : My Shifts page with booked and completed shifts; off=rc
+ui.&gt;r : completed shift shows its pay as simulated earnings</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>

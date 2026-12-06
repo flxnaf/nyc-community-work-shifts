@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>10</zoom_level>
+  <element>
+    <id>UMLSequenceAllInOne</id>
+    <coordinates>
+      <x>10</x>
+      <y>10</y>
+      <w>1400</w>
+      <h>1520</h>
+    </coordinates>
+    <panel_attributes>title=Book a shift
+obj=Resident~r ACTOR
+obj=Browser~ui
+obj=:ResidentController~rc
+obj=:HttpSession~s
+obj=:BookingService~bs
+obj=H2 database~db
+
+r-&gt;&gt;&gt;ui : click "Reserve" on an open shift
+ui-&gt;&gt;&gt;rc : POST /shifts/{shiftId}/book; on=rc
+rc-&gt;&gt;&gt;s : get acting profile
+s.&gt;rc : RESIDENT, residentId
+rc-&gt;&gt;&gt;bs : book(residentId, shiftId)
+combinedFragment=critical~tx bs db
+bs:(one database transaction)
+bs-&gt;&gt;&gt;db : SELECT shift WHERE id = shiftId FOR UPDATE
+db.&gt;bs : shift row, now locked (or no row)
+combinedFragment=alt~a1 bs db
+bs:[shift missing, or starts at or before now]
+bs.&gt;rc : SHIFT_UNAVAILABLE
+..=a1; bs:[shift is upcoming]
+bs-&gt;&gt;&gt;db : SELECT COUNT(*) signups for this shift and resident
+db.&gt;bs : existing
+combinedFragment=alt~a2 bs db
+bs:[existing &gt; 0]
+bs.&gt;rc : DUPLICATE
+..=a2; bs:[not signed up yet]
+bs-&gt;&gt;&gt;db : SELECT COUNT(*) signups for this shift
+db.&gt;bs : usedSpots (BOOKED + COMPLETED)
+combinedFragment=alt~a3 bs db
+bs:[usedSpots &gt;= capacity]
+bs.&gt;rc : FULL
+..=a3; bs:[a spot is left]
+bs-&gt;&gt;&gt;db : INSERT signup (shift, resident, BOOKED)
+db.&gt;bs : new signup id
+bs.&gt;rc : BOOKED
+--=a3; --=a2; --=a1; --=tx
+rc.&gt;ui : redirect to the browse page with a message for the result; off=rc
+ui.&gt;r : "Booked", "Already booked", "Shift is full" or "Shift no longer available"</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>
