@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Open shifts')}"></head>
+<body>
+<header th:replace="~{layout :: header('browse')}"></header>
+<main class="shell">
+    <div class="page-heading">
+        <h1>Open shifts</h1>
+        <p>Find upcoming shifts with spots available.</p>
+    </div>
+    <div th:replace="~{layout :: feedback}"></div>
+    <form class="filter" method="get" th:action="@{/shifts}">
+        <label for="borough">Borough</label>
+        <select id="borough" name="borough">
+            <option value="">All boroughs</option>
+            <option th:each="option : ${boroughs}" th:value="${option.key}" th:text="${option.value}"
+                    th:selected="${option.key == borough}">Borough</option>
+        </select>
+        <button class="button" type="submit">Filter shifts</button>
+    </form>
+    <p class="empty" th:if="${#lists.isEmpty(shifts)}">No open shifts match this filter.</p>
+    <ul class="shift-list" th:unless="${#lists.isEmpty(shifts)}">
+        <li class="shift-row" th:each="entry : ${shifts}">
+            <div th:replace="~{shift-details :: details(${entry.shift}, ${entry.boroughLabel}, ${entry.dateLabel}, ${entry.timeLabel}, ${entry.payLabel})}"></div>
+            <div class="shift-actions">
+                <span th:text="${entry.remainingSpots + (entry.remainingSpots == 1 ? ' spot left' : ' spots left')}">Spots left</span>
+                <form th:action="@{/shifts/{id}/book(id=${entry.shift.id})}" method="post">
+                    <input type="hidden" name="borough" th:value="${borough}">
+                    <button class="button" type="submit" th:disabled="${!servicesAvailable}">Reserve</button>
+                </form>
+            </div>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

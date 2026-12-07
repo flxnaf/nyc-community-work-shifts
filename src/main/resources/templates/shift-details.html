@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="details(shift, borough, date, time, pay)">
+    <span class="borough" th:text="${borough}">Borough</span>
+    <h2 th:text="${shift.task}">Shift</h2>
+    <p th:text="${shift.worksite}">Worksite</p>
+    <p class="shift-meta"><span th:text="${date}">Date</span><span th:text="${time}">Time</span><span th:text="${pay + ' per shift'}">Fixed pay</span></p>
+</div>
+</body>
+</html>

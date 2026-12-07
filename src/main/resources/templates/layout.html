@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(page)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${page + ' | NYC Community Work Shifts'}">NYC Community Work Shifts</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}" href="/css/site.css">
+</head>
+<body>
+<header class="site-header" th:fragment="header(active)">
+    <div class="shell header-inner">
+        <a class="brand" th:href="@{/}" href="/">
+            <span class="brand-mark" aria-hidden="true">NYC</span><span>Community Work Shifts</span>
+        </a>
+        <nav aria-label="Main navigation">
+            <th:block th:if="${actingProfile != null and actingProfile.resident}">
+                <a th:href="@{/shifts}" th:attr="aria-current=${active == 'browse' ? 'page' : null}">Browse</a>
+                <a th:href="@{/my-shifts}" th:attr="aria-current=${active == 'history' ? 'page' : null}">My shifts</a>
+            </th:block>
+            <a th:if="${actingProfile != null and !actingProfile.resident}" th:href="@{/organizer/shifts}"
+               th:attr="aria-current=${active == 'organizer' ? 'page' : null}">Posted shifts</a>
+            <a th:href="@{/profiles}" th:attr="aria-current=${active == 'profiles' ? 'page' : null}"
+               th:text="${actingProfile == null ? 'Demo profiles' : 'Switch profile'}">Demo profiles</a>
+        </nav>
+    </div>
+</header>
+<div class="notice" role="status" th:fragment="feedback"
+     th:if="${message != null}" th:text="${message}">Status message</div>
+</body>
+</html>
