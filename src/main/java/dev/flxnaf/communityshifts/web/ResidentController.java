@@ -1,6 +1,7 @@
 package dev.flxnaf.communityshifts.web;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,6 +16,12 @@ import static dev.flxnaf.communityshifts.web.ActingProfile.SESSION_KEY;
 
 @Controller
 public class ResidentController {
+    private final Optional<BrowserServices> services;
+
+    public ResidentController(Optional<BrowserServices> services) {
+        this.services = services;
+    }
+
     @GetMapping("/shifts")
     public String browse(@SessionAttribute(name = SESSION_KEY, required = false) ActingProfile profile,
                          @RequestParam(defaultValue = "") String borough, Model model) {
@@ -22,8 +29,10 @@ public class ResidentController {
             return "redirect:/profiles";
         }
 
-        model.addAttribute("borough", BrowserPageAdvice.isBorough(borough) ? borough : "");
-        model.addAttribute("shifts", List.of());
+        String selected = BrowserPageAdvice.isBorough(borough) ? borough : "";
+        model.addAttribute("borough", selected);
+        model.addAttribute("shifts", services.map(service -> service.openShifts(selected.isEmpty() ? null : selected))
+                .orElseGet(List::of));
         return "shifts";
     }
 
@@ -33,7 +42,7 @@ public class ResidentController {
             return "redirect:/profiles";
         }
 
-        model.addAttribute("signups", List.of());
+        model.addAttribute("signups", services.map(service -> service.history(profile.id())).orElseGet(List::of));
         return "my-shifts";
     }
 
@@ -48,7 +57,13 @@ public class ResidentController {
         if (BrowserPageAdvice.isBorough(borough)) {
             redirect.addAttribute("borough", borough);
         }
-        redirect.addFlashAttribute("message", "Booking will be available when shift services are connected.");
+        String message = services.map(service -> switch (service.book(profile.id(), shiftId)) {
+            case BOOKED -> "Shift booked. You can find it in My shifts.";
+            case DUPLICATE -> "You already booked this shift.";
+            case FULL -> "This shift is full.";
+            case SHIFT_UNAVAILABLE -> "This shift is no longer available.";
+        }).orElse("Booking will be available when shift services are connected.");
+        redirect.addFlashAttribute("message", message);
         return "redirect:/shifts";
     }
 }

@@ -1,6 +1,7 @@
 package dev.flxnaf.communityshifts.web;
 
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -16,6 +17,12 @@ import static dev.flxnaf.communityshifts.web.ActingProfile.SESSION_KEY;
 
 @Controller
 public class ProfileController {
+    private final Optional<BrowserServices> services;
+
+    public ProfileController(Optional<BrowserServices> services) {
+        this.services = services;
+    }
+
     private static final List<ActingProfile> PREVIEW_PROFILES = List.of(
             new ActingProfile(RESIDENT, 1, "Resident Alex"),
             new ActingProfile(RESIDENT, 2, "Resident Sam"),
@@ -24,24 +31,38 @@ public class ProfileController {
 
     @GetMapping("/profiles")
     public String profiles(Model model) {
-        model.addAttribute("residents", PREVIEW_PROFILES.stream().filter(ActingProfile::isResident).toList());
-        model.addAttribute("organizers", PREVIEW_PROFILES.stream().filter(profile -> !profile.isResident()).toList());
+        model.addAttribute("residents", listProfiles(RESIDENT));
+        model.addAttribute("organizers", listProfiles(ORGANIZER));
         return "profiles";
     }
 
     @PostMapping("/profiles/select")
     public String select(@RequestParam String role, @RequestParam long profileId, HttpServletRequest request,
                          RedirectAttributes redirect) {
-        for (ActingProfile profile : PREVIEW_PROFILES) {
-            if (profile.id() == profileId && profile.role().name().equals(role)) {
-                request.getSession();
-                request.changeSessionId();
-                request.getSession().setAttribute(SESSION_KEY, profile);
-                return profile.isResident() ? "redirect:/shifts" : "redirect:/organizer/shifts";
-            }
+        ActingProfile.Role selectedRole = switch (role) {
+            case "RESIDENT" -> RESIDENT;
+            case "ORGANIZER" -> ORGANIZER;
+            default -> null;
+        };
+        Optional<ActingProfile> selected = selectedRole == null ? Optional.empty()
+                : services.map(service -> service.findProfile(selectedRole, profileId))
+                        .orElseGet(() -> listProfiles(selectedRole).stream()
+                                .filter(profile -> profile.id() == profileId).findFirst());
+
+        if (selected.isEmpty()) {
+            redirect.addFlashAttribute("message", "Choose an available demo profile.");
+            return "redirect:/profiles";
         }
 
-        redirect.addFlashAttribute("message", "Choose an available demo profile.");
-        return "redirect:/profiles";
+        ActingProfile profile = selected.get();
+        var session = request.getSession();
+        request.changeSessionId();
+        session.setAttribute(SESSION_KEY, profile);
+        return profile.isResident() ? "redirect:/shifts" : "redirect:/organizer/shifts";
+    }
+
+    private List<ActingProfile> listProfiles(ActingProfile.Role role) {
+        return services.map(service -> service.profiles(role))
+                .orElseGet(() -> PREVIEW_PROFILES.stream().filter(profile -> profile.role() == role).toList());
     }
 }
