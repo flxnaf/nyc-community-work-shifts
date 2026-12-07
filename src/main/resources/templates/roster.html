@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Shift roster')}"></head>
+<body>
+<header th:replace="~{layout :: header('organizer')}"></header>
+<main class="shell">
+    <div class="page-heading">
+        <a class="back-link" th:href="@{/organizer/shifts}">← Posted shifts</a>
+        <h1>Shift roster</h1>
+        <p th:if="${shiftTitle != null}" th:text="${shiftTitle}">Shift</p>
+    </div>
+    <div th:replace="~{layout :: feedback}"></div>
+    <p th:replace="~{layout :: preview}"></p>
+    <p class="empty" th:if="${#lists.isEmpty(roster)}">No sign-ups to display.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(roster)}">
+        <table>
+            <thead><tr><th scope="col">Resident</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${roster}">
+                <td th:text="${entry.residentName}">Resident</td>
+                <td th:text="${entry.status.name() == 'COMPLETED' ? 'Completed' : 'Booked'}">Booked</td>
+                <td>
+                    <form th:if="${entry.status.name() == 'BOOKED'}" th:action="@{/organizer/signups/{id}/complete(id=${entry.signupId})}" method="post">
+                        <input type="hidden" name="shiftId" th:value="${shiftId}">
+                        <button class="button button-secondary" type="submit" th:disabled="${!servicesAvailable}">Mark complete</button>
+                    </form>
+                    <span th:unless="${entry.status.name() == 'BOOKED'}">Work confirmed</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
