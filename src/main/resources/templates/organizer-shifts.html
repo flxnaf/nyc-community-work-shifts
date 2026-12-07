@@ -9,6 +9,7 @@
         <p>Post a shift or open its roster to manage sign-ups.</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
+    <p th:replace="~{layout :: preview}"></p>
     <div class="organizer-grid">
         <section class="panel" aria-labelledby="post-heading">
             <h2 id="post-heading">Post a shift</h2>
@@ -39,7 +40,7 @@
             <p class="empty" th:if="${#lists.isEmpty(shifts)}">You haven’t posted any shifts yet.</p>
             <ul class="shift-list" th:unless="${#lists.isEmpty(shifts)}">
                 <li class="shift-row" th:each="entry : ${shifts}">
-                    <div th:replace="~{shift-details :: details(${entry.shift}, ${entry.boroughLabel}, ${entry.dateLabel}, ${entry.timeLabel}, ${entry.payLabel})}"></div>
+                    <div th:replace="~{shift-details :: details(${entry.shift})}"></div>
                     <div class="shift-actions">
                         <span th:text="${entry.remainingSpots + ' open'}">Spots left</span>
                         <a class="button button-secondary" th:href="@{/organizer/shifts/{id}/roster(id=${entry.shift.id})}">View roster</a>
