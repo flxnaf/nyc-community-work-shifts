@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Posted shifts')}"></head>
+<body>
+<header th:replace="~{layout :: header('organizer')}"></header>
+<main class="shell">
+    <div class="page-heading">
+        <h1>Posted shifts</h1>
+        <p>Post a shift or open its roster to manage sign-ups.</p>
+    </div>
+    <div th:replace="~{layout :: feedback}"></div>
+    <p th:replace="~{layout :: preview}"></p>
+    <div class="organizer-grid">
+        <section class="panel" aria-labelledby="post-heading">
+            <h2 id="post-heading">Post a shift</h2>
+            <p class="error" role="alert" th:if="${formError != null}" th:text="${formError}">Form error</p>
+            <form class="post-form" th:action="@{/organizer/shifts}" method="post" th:object="${shiftForm}">
+                <label>Task <input type="text" th:field="*{task}" required></label>
+                <label>Worksite <input type="text" th:field="*{worksite}" required></label>
+                <label>Borough
+                    <select th:field="*{borough}" required>
+                        <option value="">Select a borough</option>
+                        <option th:each="option : ${boroughs}" th:value="${option.key}" th:text="${option.value}">Borough</option>
+                    </select>
+                </label>
+                <label>Date <input type="date" th:field="*{shiftDate}" required></label>
+                <div class="form-pair">
+                    <label>Start time <input type="time" th:field="*{startTime}" required></label>
+                    <label>End time <input type="time" th:field="*{endTime}" required></label>
+                </div>
+                <div class="form-pair">
+                    <label>Capacity <input type="number" th:field="*{capacity}" min="1" required></label>
+                    <label>Pay per worker ($) <input type="number" th:field="*{pay}" min="0.01" step="0.01" required></label>
+                </div>
+                <button class="button" type="submit" th:disabled="${!servicesAvailable}">Post shift</button>
+            </form>
+        </section>
+        <section aria-labelledby="list-heading">
+            <h2 id="list-heading">My posted shifts</h2>
+            <p class="empty" th:if="${#lists.isEmpty(shifts)}">You haven’t posted any shifts yet.</p>
+            <ul class="shift-list" th:unless="${#lists.isEmpty(shifts)}">
+                <li class="shift-row" th:each="entry : ${shifts}">
+                    <div th:replace="~{shift-details :: details(${entry.shift})}"></div>
+                    <div class="shift-actions">
+                        <span th:text="${entry.remainingSpots + ' open'}">Spots left</span>
+                        <a class="button button-secondary" th:href="@{/organizer/shifts/{id}/roster(id=${entry.shift.id})}">View roster</a>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="details(shift)">
+    <span class="borough" th:text="${boroughs[shift.borough]}">Borough</span>
+    <h2 th:text="${shift.task}">Shift</h2>
+    <p th:text="${shift.worksite}">Worksite</p>
+    <p class="shift-meta">
+        <span th:text="${#temporals.format(shift.shiftDate, 'EEE, MMM d')}">Date</span>
+        <span th:text="${#temporals.format(shift.startTime, 'h:mm a') + ' – ' + #temporals.format(shift.endTime, 'h:mm a') + ' ET'}">Time</span>
+        <span th:text="${'$' + #numbers.formatDecimal(shift.payCents / 100.0, 1, 2, 'POINT') + ' per shift'}">Fixed pay</span>
+    </p>
+</div>
+</body>
+</html>

@@ -1,15 +1,20 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NYC Community Work Shifts</title>
-    <link rel="stylesheet" href="/css/site.css" th:href="@{/css/site.css}">
-</head>
+<head th:replace="~{layout :: head('Home')}"></head>
 <body>
-    <main>
-        <h1>NYC Community Work Shifts</h1>
-        <p>A project for posting and booking short public-service shifts across New York City.</p>
-    </main>
+<header th:replace="~{layout :: header('home')}"></header>
+<main class="shell">
+    <section class="hero">
+        <div>
+            <h1>NYC Community Work Shifts</h1>
+            <p>Find short public-service shifts across the five boroughs, from snow removal to neighborhood cleanups.</p>
+            <a class="button button-light" href="/profiles" th:href="@{/profiles}">Choose a demo profile <span aria-hidden="true">→</span></a>
+        </div>
+    </section>
+    <div class="two-column role-strip">
+        <section><h2>Residents</h2><p>Browse open shifts, reserve a spot, and see completed work and simulated earnings.</p></section>
+        <section><h2>City organizers</h2><p>Post shifts, check rosters, and confirm when residents have completed their work.</p></section>
+    </div>
+</main>
 </body>
 </html>

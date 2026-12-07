@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Choose a demo profile')}"></head>
+<body>
+<header th:replace="~{layout :: header('profiles')}"></header>
+<main class="shell">
+    <div class="page-heading">
+        <h1>Choose a demo profile</h1>
+        <p th:if="${servicesAvailable}">Choose a resident or city organizer to continue.</p>
+        <p th:unless="${servicesAvailable}">Choose a resident or city organizer to preview that role’s screens.</p>
+    </div>
+    <div th:replace="~{layout :: feedback}"></div>
+    <div class="two-column">
+        <section class="panel">
+            <h2>Residents</h2>
+            <p th:if="${#lists.isEmpty(residents)}">No resident profiles are available.</p>
+            <form class="profile-row" th:each="profile : ${residents}" th:action="@{/profiles/select}" method="post">
+                <input type="hidden" name="role" value="RESIDENT">
+                <input type="hidden" name="profileId" th:value="${profile.id}">
+                <span th:text="${profile.displayName}">Resident</span>
+                <button class="button button-secondary" type="submit" th:attr="aria-label=${'Continue as ' + profile.displayName}">Continue</button>
+            </form>
+        </section>
+        <section class="panel">
+            <h2>City organizers</h2>
+            <p th:if="${#lists.isEmpty(organizers)}">No organizer profiles are available.</p>
+            <form class="profile-row" th:each="profile : ${organizers}" th:action="@{/profiles/select}" method="post">
+                <input type="hidden" name="role" value="ORGANIZER">
+                <input type="hidden" name="profileId" th:value="${profile.id}">
+                <span th:text="${profile.displayName}">City organizer</span>
+                <button class="button button-secondary" type="submit" th:attr="aria-label=${'Continue as ' + profile.displayName}">Continue</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>
