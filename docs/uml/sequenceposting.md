@@ -8,7 +8,7 @@
 * `ShiftService.listOrganizerShifts(long organizerId) → List<ShiftAvailability>`
 * `ShiftService.listOpenShifts(Borough borough) → List<ShiftAvailability>`
 
-UMLetino version: [sequence-posting.uxf](sequence-posting.uxf), with both parts on one canvas. Open it at umletino.com with File Import.
+UMLetino version: [sequence-posting.uxf](sequenceposting.uxf), with both parts on one canvas. Open it at umletino.com with File Import.
 
 ## Part 1: Organizer posts a shift
 

@@ -1,6 +1,6 @@
 # Class Diagram
 
-UMLetino version: [class-diagram.uxf](class-diagram.uxf). Open it at umletino.com with File Import.
+UMLetino version: [class-diagram.uxf](classdiagram.uxf). Open it at umletino.com with File Import.
 
 ![Class diagram](class-diagram.png)
 
