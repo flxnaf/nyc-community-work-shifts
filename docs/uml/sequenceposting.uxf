@@ -1,0 +1,63 @@
+<diagram program="umletino" version="15.1"><zoom_level>3</zoom_level><element><id>UMLSequenceAllInOne</id><coordinates><x>342</x><y>0</y><w>477</w><h>456</h></coordinates><panel_attributes>title=Post a shift: Part 1, organizer posts a shift
+obj=Organizer~o ACTOR
+obj=Browser~b
+obj=:OrganizerController~c
+obj=:HttpSession~s
+obj=:ShiftService~ss
+obj=:Database~db
+o-&gt;&gt;&gt;b : Fill in the post form and submit
+b-&gt;&gt;&gt;c : POST /organizer/shifts (ShiftForm); on=c
+c-&gt;&gt;&gt;s : get acting profile
+s.&gt;c : ORGANIZER, organizerId
+c-&gt;c + : check form fields, borough, end after start, pay format
+combinedFragment=alt~f1 b db; b:[form incomplete or invalid]
+c.&gt;b : Posted shifts page with form error
+..=f1; b:[form ok]
+c-&gt;&gt;&gt;ss : createShift(organizerId, ShiftInput); on=ss
+ss-&gt;ss + : validate required fields, borough, start after New York now, capacity and pay above 0
+ss-&gt;&gt;&gt;db : SELECT COUNT(*) FROM organizers WHERE id = organizerId
+db.&gt;ss : count, 0 means unknown organizer
+combinedFragment=alt~f2 b db; b:[any check fails]
+ss.&gt;c : throw IllegalArgumentException
+c.&gt;b : Posted shifts page with make sure it starts in the future
+..=f2; b:[all checks pass]
+ss-&gt;&gt;&gt;db : INSERT INTO shifts (organizer_id, task, worksite, borough, shift_date, start_time, end_time, capacity, pay_cents)
+db.&gt;ss : generated id
+ss.&gt;c : Shift; off=ss
+c.&gt;b : Redirect to /organizer/shifts with Shift posted.
+--=f2
+--=f1
+off=c
+b.&gt;o : Page shows the result</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLSequenceAllInOne</id><coordinates><x>162</x><y>585</y><w>789</w><h>366</h></coordinates><panel_attributes>title=Post a shift: Part 2, organizer and resident see the new shift
+obj=Organizer~o ACTOR
+obj=Resident~r ACTOR
+obj=Browser~b
+obj=:OrganizerController~oc
+obj=:ResidentController~rc
+obj=:HttpSession~s
+obj=:ShiftService~ss
+obj=:Database~db
+o-&gt;&gt;&gt;b : Open my posted shifts
+b-&gt;&gt;&gt;oc : GET /organizer/shifts; on=oc
+oc-&gt;&gt;&gt;s : get acting profile
+s.&gt;oc : ORGANIZER, organizerId
+oc-&gt;&gt;&gt;ss : listOrganizerShifts(organizerId); on=ss
+ss-&gt;&gt;&gt;db : SELECT shifts with signup count WHERE organizer_id = organizerId
+db.&gt;ss : this organizer's shifts only
+ss-&gt;ss + : remainingSpots is capacity minus BOOKED and COMPLETED signups
+ss.&gt;oc : List of ShiftAvailability; off=ss
+oc.&gt;b : Posted shifts page with spots left; off=oc
+b.&gt;o : New shift shows 2 spots left
+r-&gt;&gt;&gt;b : Open Browse and pick Queens
+b-&gt;&gt;&gt;rc : GET /shifts (borough=QUEENS); on=rc
+rc-&gt;&gt;&gt;s : get acting profile
+s.&gt;rc : RESIDENT, residentId
+rc-&gt;&gt;&gt;ss : listOpenShifts(QUEENS); on=ss
+ss-&gt;&gt;&gt;db : SELECT shifts with signup count WHERE start is after New York now AND borough is QUEENS
+db.&gt;ss : upcoming Queens shifts
+combinedFragment=loop~l1 ss db; ss:[each row]
+ss-&gt;ss + : keep only if remainingSpots is above 0
+--=l1
+ss.&gt;rc : List of ShiftAvailability; off=ss
+rc.&gt;b : Shifts page filtered to Queens; off=rc
+b.&gt;r : New shift shows its pay and spots left</panel_attributes><additional_attributes></additional_attributes></element></diagram>
