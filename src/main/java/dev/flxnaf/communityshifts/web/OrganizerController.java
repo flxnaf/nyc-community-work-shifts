@@ -3,6 +3,12 @@ package dev.flxnaf.communityshifts.web;
 import java.util.List;
 import java.util.Optional;
 
+import dev.flxnaf.communityshifts.domain.Borough;
+import dev.flxnaf.communityshifts.domain.RosterEntry;
+import dev.flxnaf.communityshifts.domain.ShiftInput;
+import dev.flxnaf.communityshifts.service.BookingService;
+import dev.flxnaf.communityshifts.service.CompletionResult;
+import dev.flxnaf.communityshifts.service.ShiftService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,10 +24,12 @@ import static dev.flxnaf.communityshifts.web.ActingProfile.SESSION_KEY;
 
 @Controller
 public class OrganizerController {
-    private final Optional<BrowserServices> services;
+    private final ShiftService shiftService;
+    private final BookingService bookingService;
 
-    public OrganizerController(Optional<BrowserServices> services) {
-        this.services = services;
+    public OrganizerController(ShiftService shiftService, BookingService bookingService) {
+        this.shiftService = shiftService;
+        this.bookingService = bookingService;
     }
 
     @GetMapping("/organizer/shifts")
@@ -50,19 +58,18 @@ public class OrganizerController {
             model.addAttribute("formError", "The end time must be after the start time.");
             return postedShifts(profile.id(), model);
         }
+        int payCents;
         try {
-            form.payCents();
+            payCents = form.payCents();
         } catch (ArithmeticException invalidPay) {
             model.addAttribute("formError", "Enter a supported dollar amount with at most two decimal places.");
             return postedShifts(profile.id(), model);
         }
 
-        if (services.isEmpty()) {
-            model.addAttribute("message", "Posting will be available when shift services are connected.");
-            return postedShifts(profile.id(), model);
-        }
+        ShiftInput input = new ShiftInput(form.task(), form.worksite(), Borough.valueOf(form.borough()),
+                form.shiftDate(), form.startTime(), form.endTime(), form.capacity(), payCents);
         try {
-            services.get().postShift(profile.id(), form);
+            shiftService.createShift(profile.id(), input);
         } catch (IllegalArgumentException invalidShift) {
             model.addAttribute("formError", "Check the shift details and make sure it starts in the future.");
             return postedShifts(profile.id(), model);
@@ -79,9 +86,7 @@ public class OrganizerController {
             return "redirect:/profiles";
         }
 
-        Optional<List<BrowserServices.RosterRow>> roster = services
-                .map(service -> service.roster(profile.id(), shiftId))
-                .orElseGet(() -> Optional.of(List.of()));
+        Optional<List<RosterEntry>> roster = bookingService.getRoster(profile.id(), shiftId);
         if (roster.isEmpty()) {
             redirect.addFlashAttribute("message", "This shift roster is unavailable.");
             return "redirect:/organizer/shifts";
@@ -100,19 +105,14 @@ public class OrganizerController {
             return "redirect:/profiles";
         }
 
-        if (services.isEmpty()) {
-            redirect.addFlashAttribute("message", "Completion will be available when booking services are connected.");
-            return "redirect:/organizer/shifts";
-        }
-
-        BrowserServices.CompletionOutcome result = services.get().complete(profile.id(), signupId);
+        CompletionResult result = bookingService.complete(profile.id(), signupId);
         redirect.addFlashAttribute("message", switch (result) {
             case COMPLETED -> "Sign-up marked complete.";
             case ALREADY_COMPLETED -> "This sign-up is already complete.";
             case UNAVAILABLE -> "This sign-up is unavailable.";
         });
 
-        if (result == BrowserServices.CompletionOutcome.UNAVAILABLE || shiftId == null || shiftId <= 0) {
+        if (result == CompletionResult.UNAVAILABLE || shiftId == null || shiftId <= 0) {
             return "redirect:/organizer/shifts";
         }
         // The roster route verifies ownership again. This ID only chooses the redirect.
@@ -121,7 +121,7 @@ public class OrganizerController {
     }
 
     private String postedShifts(long organizerId, Model model) {
-        model.addAttribute("shifts", services.map(service -> service.postedShifts(organizerId)).orElseGet(List::of));
+        model.addAttribute("shifts", shiftService.listOrganizerShifts(organizerId));
         return "organizer-shifts";
     }
 }

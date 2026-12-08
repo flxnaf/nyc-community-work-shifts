@@ -1,7 +1,8 @@
 package dev.flxnaf.communityshifts.web;
 
-import java.util.List;
-import java.util.Optional;
+import dev.flxnaf.communityshifts.domain.Borough;
+import dev.flxnaf.communityshifts.service.BookingService;
+import dev.flxnaf.communityshifts.service.ShiftService;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,10 +17,12 @@ import static dev.flxnaf.communityshifts.web.ActingProfile.SESSION_KEY;
 
 @Controller
 public class ResidentController {
-    private final Optional<BrowserServices> services;
+    private final ShiftService shiftService;
+    private final BookingService bookingService;
 
-    public ResidentController(Optional<BrowserServices> services) {
-        this.services = services;
+    public ResidentController(ShiftService shiftService, BookingService bookingService) {
+        this.shiftService = shiftService;
+        this.bookingService = bookingService;
     }
 
     @GetMapping("/shifts")
@@ -31,8 +34,7 @@ public class ResidentController {
 
         String selected = BrowserPageAdvice.isBorough(borough) ? borough : "";
         model.addAttribute("borough", selected);
-        model.addAttribute("shifts", services.map(service -> service.openShifts(selected.isEmpty() ? null : selected))
-                .orElseGet(List::of));
+        model.addAttribute("shifts", shiftService.listOpenShifts(selected.isEmpty() ? null : Borough.valueOf(selected)));
         return "shifts";
     }
 
@@ -42,7 +44,7 @@ public class ResidentController {
             return "redirect:/profiles";
         }
 
-        model.addAttribute("signups", services.map(service -> service.history(profile.id())).orElseGet(List::of));
+        model.addAttribute("signups", bookingService.getResidentShifts(profile.id()));
         return "my-shifts";
     }
 
@@ -57,12 +59,12 @@ public class ResidentController {
         if (BrowserPageAdvice.isBorough(borough)) {
             redirect.addAttribute("borough", borough);
         }
-        String message = services.map(service -> switch (service.book(profile.id(), shiftId)) {
+        String message = switch (bookingService.book(profile.id(), shiftId)) {
             case BOOKED -> "Shift booked. You can find it in My shifts.";
             case DUPLICATE -> "You already booked this shift.";
             case FULL -> "This shift is full.";
             case SHIFT_UNAVAILABLE -> "This shift is no longer available.";
-        }).orElse("Booking will be available when shift services are connected.");
+        };
         redirect.addFlashAttribute("message", message);
         return "redirect:/shifts";
     }

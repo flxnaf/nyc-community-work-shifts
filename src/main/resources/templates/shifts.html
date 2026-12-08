@@ -9,7 +9,6 @@
         <p>Find upcoming shifts with spots available.</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
-    <p th:replace="~{layout :: preview}"></p>
     <form class="filter" method="get" th:action="@{/shifts}">
         <label for="borough">Borough</label>
         <select id="borough" name="borough">
@@ -27,7 +26,7 @@
                 <span th:text="${entry.remainingSpots + (entry.remainingSpots == 1 ? ' spot left' : ' spots left')}">Spots left</span>
                 <form th:action="@{/shifts/{id}/book(id=${entry.shift.id})}" method="post">
                     <input type="hidden" name="borough" th:value="${borough}">
-                    <button class="button" type="submit" th:disabled="${!servicesAvailable}">Reserve</button>
+                    <button class="button" type="submit">Reserve</button>
                 </form>
             </div>
         </li>

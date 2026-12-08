@@ -10,7 +10,6 @@
         <p th:if="${shiftTitle != null}" th:text="${shiftTitle}">Shift</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
-    <p th:replace="~{layout :: preview}"></p>
     <p class="empty" th:if="${#lists.isEmpty(roster)}">No sign-ups to display.</p>
     <div class="table-wrap" th:unless="${#lists.isEmpty(roster)}">
         <table>
@@ -22,7 +21,7 @@
                 <td>
                     <form th:if="${entry.status.name() == 'BOOKED'}" th:action="@{/organizer/signups/{id}/complete(id=${entry.signupId})}" method="post">
                         <input type="hidden" name="shiftId" th:value="${shiftId}">
-                        <button class="button button-secondary" type="submit" th:disabled="${!servicesAvailable}">Mark complete</button>
+                        <button class="button button-secondary" type="submit">Mark complete</button>
                     </form>
                     <span th:unless="${entry.status.name() == 'BOOKED'}">Work confirmed</span>
                 </td>

@@ -24,7 +24,6 @@
         </nav>
     </div>
 </header>
-<p class="notice" th:fragment="preview" th:if="${!servicesAvailable}">Browser preview. Live shifts and sign-ups will appear once the project services are connected.</p>
 <div class="notice" role="status" th:fragment="feedback"
      th:if="${message != null}" th:text="${message}">Status message</div>
 </body>
