@@ -1,6 +1,6 @@
 # Implementation contract
 
-The browser views and Java services share the data types and behavior below. This document specifies the interface for the planned app. In the current scaffold, the data models and services are implementation targets.
+The browser views and Java services share the data types and behavior below. This document specifies the interfaces used by the app.
 
 Use the existing Spring Boot application and Java 17 baseline. Place shared domain types under `dev.flxnaf.communityshifts.domain` and service APIs under `dev.flxnaf.communityshifts.service`. The foundation includes the shared domain types, database schema, seed data, and profile lookup. The shift and booking services depend on that foundation. Booking tests can use a shift fixture inserted directly into the shared schema.
 

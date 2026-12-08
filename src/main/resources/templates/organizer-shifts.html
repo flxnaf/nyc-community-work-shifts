@@ -9,7 +9,6 @@
         <p>Post a shift or open its roster to manage sign-ups.</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
-    <p th:replace="~{layout :: preview}"></p>
     <div class="organizer-grid">
         <section class="panel" aria-labelledby="post-heading">
             <h2 id="post-heading">Post a shift</h2>
@@ -32,7 +31,7 @@
                     <label>Capacity <input type="number" th:field="*{capacity}" min="1" required></label>
                     <label>Pay per worker ($) <input type="number" th:field="*{pay}" min="0.01" step="0.01" required></label>
                 </div>
-                <button class="button" type="submit" th:disabled="${!servicesAvailable}">Post shift</button>
+                <button class="button" type="submit">Post shift</button>
             </form>
         </section>
         <section aria-labelledby="list-heading">

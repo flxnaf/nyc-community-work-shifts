@@ -6,8 +6,7 @@
 <main class="shell">
     <div class="page-heading">
         <h1>Choose a demo profile</h1>
-        <p th:if="${servicesAvailable}">Choose a resident or city organizer to continue.</p>
-        <p th:unless="${servicesAvailable}">Choose a resident or city organizer to preview that role’s screens.</p>
+        <p>Choose a resident or city organizer to continue.</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
     <div class="two-column">

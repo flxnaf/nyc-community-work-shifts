@@ -9,7 +9,6 @@
         <p>Track your bookings and simulated earnings from completed shifts.</p>
     </div>
     <div th:replace="~{layout :: feedback}"></div>
-    <p th:replace="~{layout :: preview}"></p>
     <div class="empty" th:if="${#lists.isEmpty(signups)}">You haven’t reserved any shifts yet. <a th:href="@{/shifts}">Browse open shifts</a>.</div>
     <ul class="shift-list" th:unless="${#lists.isEmpty(signups)}">
         <li class="shift-row" th:each="entry : ${signups}">

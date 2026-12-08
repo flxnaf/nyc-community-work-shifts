@@ -24,7 +24,7 @@ class BrowserFlowTest {
     void protectsRolePagesAndSwitchesProfilesInTheSameSession() throws Exception {
         mvc.perform(get("/shifts")).andExpect(redirectedUrl("/profiles"));
         mvc.perform(get("/profiles")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Resident Alex")));
+                .andExpect(content().string(containsString("Avery Chen")));
 
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/profiles/select").session(session).param("role", "RESIDENT").param("profileId", "1"))
