@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "bash deployment/build-vercel.sh",
+  "outputDirectory": "public",
+  "functions": {
+    "api/demo.js": {
+      "includeFiles": "vercel-runtime/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:demoPath*",
+      "destination": "/api/demo?__demoPath=:demoPath*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
+}

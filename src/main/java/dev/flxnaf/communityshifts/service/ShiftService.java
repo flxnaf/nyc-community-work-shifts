@@ -1,7 +1,6 @@
 package dev.flxnaf.communityshifts.service;
 
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -54,7 +53,7 @@ public class ShiftService {
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO shifts (organizer_id, task, worksite, borough, shift_date, start_time,"
                             + " end_time, capacity, pay_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    Statement.RETURN_GENERATED_KEYS);
+                    new String[]{"id"});
             ps.setLong(1, organizerId);
             ps.setString(2, newtask);
             ps.setString(3, newworksite);

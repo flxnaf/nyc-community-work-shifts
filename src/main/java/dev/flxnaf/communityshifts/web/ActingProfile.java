@@ -1,6 +1,8 @@
 package dev.flxnaf.communityshifts.web;
 
-public record ActingProfile(Role role, long id, String displayName) {
+import java.io.Serializable;
+
+public record ActingProfile(Role role, long id, String displayName) implements Serializable {
     public static final String SESSION_KEY = "actingProfile";
 
     public enum Role {

@@ -1,13 +1,13 @@
 package dev.flxnaf.communityshifts.config;
 
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,10 +26,14 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public DemoDataSeeder(JdbcTemplate jdbc, TransactionTemplate tx, Clock clock) {
+    private final boolean hosted;
+
+    public DemoDataSeeder(JdbcTemplate jdbc, TransactionTemplate tx, Clock clock,
+                          @Value("${community.hosted-demo:false}") boolean hosted) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.clock = clock;
+        this.hosted = hosted;
     }
 
     @Override
@@ -39,6 +43,10 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     public boolean seedIfNeeded() {
         Boolean added = tx.execute(status -> {
+            // A Vercel deployment can cold-start multiple copies of the app at once.
+            if (hosted) {
+                jdbc.queryForList("SELECT pg_advisory_xact_lock(4172602)");
+            }
             Integer existing = jdbc.queryForObject(
                     "SELECT COUNT(*) FROM seed_markers WHERE marker = ?", Integer.class, DEMO_MARKER);
             if (existing != null && existing > 0) {
@@ -76,7 +84,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO " + table + " (display_name) VALUES (?)", Statement.RETURN_GENERATED_KEYS);
+                    "INSERT INTO " + table + " (display_name) VALUES (?)", new String[]{"id"});
             ps.setString(1, displayname);
             return ps;
         }, keys);

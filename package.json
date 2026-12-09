@@ -1,0 +1,5 @@
+{
+  "name": "nyc-community-work-shifts-demo",
+  "private": true,
+  "engines": { "node": "22.x" }
+}
