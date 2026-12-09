@@ -40,7 +40,7 @@ jobs:
           probe() {
             for attempt in $(seq 1 12); do
               url=$(grep -m1 -Eo "$1" "$log" || true)
-              if [[ -n "$url" ]] && curl -fsS --max-time 5 "$url/profiles" >"$RUNNER_TEMP/team-preview-public.html" 2>/dev/null &&
+              if [[ -n "$url" ]] && curl -fsS --max-time 5 -H "User-Agent: work-shifts-preview" "$url/profiles" >"$RUNNER_TEMP/team-preview-public.html" 2>/dev/null &&
                 grep -q 'Avery Chen' "$RUNNER_TEMP/team-preview-public.html"; then
                 printf '%s\n' "$url" >"$RUNNER_TEMP/team-preview-url.txt"
                 printf '%s\n' "$tunnel_pid" >"$RUNNER_TEMP/team-preview-tunnel.pid"
@@ -60,10 +60,10 @@ jobs:
             -o IdentityAgent=none -o ForwardAgent=no)
           nohup ssh "${args[@]}" -R 80:127.0.0.1:7973 nokey@localhost.run >"$log" 2>&1 </dev/null &
           tunnel_pid=$!
-          if probe 'https://[a-z0-9-]+\.lhr\.(life|rocks)' 115; then exit 0; fi
+          if probe 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.lhr\.(life|rocks)' 115; then exit 0; fi
           nohup ssh "${args[@]}" -p 443 -R0:127.0.0.1:7973 free.pinggy.io >"$log" 2>&1 </dev/null &
           tunnel_pid=$!
-          probe 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.pinggy\.link' 55
+          probe 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.free\.pinggy\.net' 55
       - uses: actions/upload-artifact@v4
         with:
           name: team-preview
