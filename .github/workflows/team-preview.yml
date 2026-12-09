@@ -1,0 +1,74 @@
+name: Team acceptance preview
+on:
+  push:
+    branches: [codex/team-preview]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: ./mvnw -B -ntp -Dmaven.test.skip=true package
+      - name: Start isolated application
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup java -jar target/nyc-community-work-shifts-0.1.0-SNAPSHOT.jar \
+            --server.port=7973 "--spring.datasource.url=jdbc:h2:file:$RUNNER_TEMP/team-preview-db" \
+            >"$RUNNER_TEMP/team-preview-app.log" 2>&1 </dev/null &
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:7973/profiles >"$RUNNER_TEMP/team-preview-home.html" 2>/dev/null; then
+              grep -q 'Avery Chen' "$RUNNER_TEMP/team-preview-home.html"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/team-preview-app.log"
+          exit 1
+      - name: Open and verify temporary preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --max-time 40 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            -o "$RUNNER_TEMP/cloudflared"
+          chmod 755 "$RUNNER_TEMP/cloudflared"
+          nohup "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:7973 \
+            >"$RUNNER_TEMP/team-preview-tunnel.log" 2>&1 </dev/null &
+          echo "$!" >"$RUNNER_TEMP/team-preview-tunnel.pid"
+          for attempt in $(seq 1 30); do
+            url=$(grep -m1 -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/team-preview-tunnel.log" || true)
+            if [[ -n "$url" ]] && curl -fsS --max-time 5 "$url/profiles" >"$RUNNER_TEMP/team-preview-public.html" 2>/dev/null &&
+              grep -q 'Avery Chen' "$RUNNER_TEMP/team-preview-public.html"; then
+              date -u -d '+120 minutes' '+%Y-%m-%dT%H:%M:%SZ' >"$RUNNER_TEMP/team-preview-expiry.txt"
+              printf '%s\n' "$url" >"$RUNNER_TEMP/team-preview-url.txt"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/team-preview-tunnel.log"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-preview
+          path: |
+            ${{ runner.temp }}/team-preview-url.txt
+            ${{ runner.temp }}/team-preview-expiry.txt
+          retention-days: 1
+          if-no-files-found: error
+      - name: Keep the acceptance preview open for two hours
+        shell: bash
+        run: |
+          set -euo pipefail
+          pid=$(cat "$RUNNER_TEMP/team-preview-tunnel.pid")
+          expiry=$(date -d "$(cat "$RUNNER_TEMP/team-preview-expiry.txt")" +%s)
+          while [[ $(date +%s) -lt $expiry ]] && kill -0 "$pid" 2>/dev/null; do
+            sleep 15
+          done
+          kill "$pid" 2>/dev/null || true
