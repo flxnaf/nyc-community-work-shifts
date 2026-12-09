@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           nohup java -jar target/nyc-community-work-shifts-0.1.0-SNAPSHOT.jar \
-            --server.port=7973 "--spring.datasource.url=jdbc:h2:file:$RUNNER_TEMP/team-preview-db" \
+            --server.port=7973 --server.forward-headers-strategy=framework "--spring.datasource.url=jdbc:h2:file:$RUNNER_TEMP/team-preview-db" \
             >"$RUNNER_TEMP/team-preview-app.log" 2>&1 </dev/null &
           for attempt in $(seq 1 30); do
             if curl -fsS --max-time 3 http://127.0.0.1:7973/profiles >"$RUNNER_TEMP/team-preview-home.html" 2>/dev/null; then
@@ -36,24 +36,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 2 --max-time 40 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
-            -o "$RUNNER_TEMP/cloudflared"
-          chmod 755 "$RUNNER_TEMP/cloudflared"
-          nohup "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:7973 \
-            >"$RUNNER_TEMP/team-preview-tunnel.log" 2>&1 </dev/null &
-          echo "$!" >"$RUNNER_TEMP/team-preview-tunnel.pid"
-          for attempt in $(seq 1 30); do
-            url=$(grep -m1 -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUNNER_TEMP/team-preview-tunnel.log" || true)
-            if [[ -n "$url" ]] && curl -fsS --max-time 5 "$url/profiles" >"$RUNNER_TEMP/team-preview-public.html" 2>/dev/null &&
-              grep -q 'Avery Chen' "$RUNNER_TEMP/team-preview-public.html"; then
-              date -u -d '+120 minutes' '+%Y-%m-%dT%H:%M:%SZ' >"$RUNNER_TEMP/team-preview-expiry.txt"
-              printf '%s\n' "$url" >"$RUNNER_TEMP/team-preview-url.txt"
-              exit 0
-            fi
-            sleep 2
-          done
-          cat "$RUNNER_TEMP/team-preview-tunnel.log"
-          exit 1
+          log="$RUNNER_TEMP/team-preview-tunnel.log"
+          probe() {
+            for attempt in $(seq 1 12); do
+              url=$(grep -m1 -Eo "$1" "$log" || true)
+              if [[ -n "$url" ]] && curl -fsS --max-time 5 "$url/profiles" >"$RUNNER_TEMP/team-preview-public.html" 2>/dev/null &&
+                grep -q 'Avery Chen' "$RUNNER_TEMP/team-preview-public.html"; then
+                printf '%s\n' "$url" >"$RUNNER_TEMP/team-preview-url.txt"
+                printf '%s\n' "$tunnel_pid" >"$RUNNER_TEMP/team-preview-tunnel.pid"
+                date -u -d "+$2 minutes" '+%Y-%m-%dT%H:%M:%SZ' >"$RUNNER_TEMP/team-preview-expiry.txt"
+                return 0
+              fi
+              kill -0 "$tunnel_pid" 2>/dev/null || break
+              sleep 2
+            done
+            cat "$log"
+            kill "$tunnel_pid" 2>/dev/null || true
+            return 1
+          }
+          args=(-F /dev/null -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new
+            -o "UserKnownHostsFile=$RUNNER_TEMP/team-preview-hosts" -o ExitOnForwardFailure=yes
+            -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o ConnectTimeout=8
+            -o IdentityAgent=none -o ForwardAgent=no)
+          nohup ssh "${args[@]}" -R 80:127.0.0.1:7973 nokey@localhost.run >"$log" 2>&1 </dev/null &
+          tunnel_pid=$!
+          if probe 'https://[a-z0-9-]+\.lhr\.(life|rocks)' 115; then exit 0; fi
+          nohup ssh "${args[@]}" -p 443 -R0:127.0.0.1:7973 free.pinggy.io >"$log" 2>&1 </dev/null &
+          tunnel_pid=$!
+          probe 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.pinggy\.link' 55
       - uses: actions/upload-artifact@v4
         with:
           name: team-preview
@@ -62,7 +72,7 @@ jobs:
             ${{ runner.temp }}/team-preview-expiry.txt
           retention-days: 1
           if-no-files-found: error
-      - name: Keep the acceptance preview open for two hours
+      - name: Keep the acceptance preview open
         shell: bash
         run: |
           set -euo pipefail
