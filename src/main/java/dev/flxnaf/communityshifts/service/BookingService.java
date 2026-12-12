@@ -1,7 +1,5 @@
 package dev.flxnaf.communityshifts.service;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,10 +13,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.flxnaf.communityshifts.domain.Borough;
 import dev.flxnaf.communityshifts.domain.ResidentShift;
 import dev.flxnaf.communityshifts.domain.RosterEntry;
 import dev.flxnaf.communityshifts.domain.Shift;
+import dev.flxnaf.communityshifts.domain.SignUp;
 import dev.flxnaf.communityshifts.domain.SignupStatus;
 
 /**
@@ -28,6 +26,7 @@ import dev.flxnaf.communityshifts.domain.SignupStatus;
 @Service
 public class BookingService {
     private static final ZoneId NEW_YORK = ZoneId.of("America/New_York");
+    private static final ShiftRowMapper SHIFT_ROW = new ShiftRowMapper();
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -105,9 +104,13 @@ public class BookingService {
      */
     @Transactional
     public CompletionResult complete(long organizerId, long signupId) {
-        List<SignupRow> locked = jdbc.query(
-                "SELECT shift_id, status FROM signups WHERE id = ? FOR UPDATE",
-                (rs, rowNum) -> new SignupRow(rs.getLong("shift_id"), SignupStatus.valueOf(rs.getString("status"))),
+        List<SignUp> locked = jdbc.query(
+                "SELECT id, shift_id, resident_id, status FROM signups WHERE id = ? FOR UPDATE",
+                (rs, rowNum) -> new SignUp(
+                        rs.getLong("id"),
+                        rs.getLong("shift_id"),
+                        rs.getLong("resident_id"),
+                        SignupStatus.valueOf(rs.getString("status"))),
                 signupId);
         if (locked.isEmpty() || !ownsShift(organizerId, locked.get(0).shiftId())) {
             return CompletionResult.UNAVAILABLE;
@@ -129,7 +132,7 @@ public class BookingService {
     public List<ResidentShift> getResidentShifts(long residentId) {
         return jdbc.query("""
                 SELECT s.id AS signup_id, s.status,
-                       sh.id AS shift_id, sh.organizer_id, sh.task, sh.worksite, sh.borough,
+                       sh.id, sh.organizer_id, sh.task, sh.worksite, sh.borough,
                        sh.shift_date, sh.start_time, sh.end_time, sh.capacity, sh.pay_cents
                 FROM signups s
                 JOIN shifts sh ON sh.id = s.shift_id
@@ -137,7 +140,7 @@ public class BookingService {
                 ORDER BY sh.shift_date, sh.start_time, s.id
                 """,
                 (rs, rowNum) -> {
-                    Shift shift = mapShift(rs);
+                    Shift shift = SHIFT_ROW.mapRow(rs, rowNum);
                     SignupStatus status = SignupStatus.valueOf(rs.getString("status"));
                     int earnedCents = status == SignupStatus.COMPLETED ? shift.payCents() : 0;
                     return new ResidentShift(rs.getLong("signup_id"), shift, status, earnedCents);
@@ -162,23 +165,6 @@ public class BookingService {
         return count == null ? 0 : count;
     }
 
-    private static Shift mapShift(ResultSet rs) throws SQLException {
-        return new Shift(
-                rs.getLong("shift_id"),
-                rs.getLong("organizer_id"),
-                rs.getString("task"),
-                rs.getString("worksite"),
-                Borough.valueOf(rs.getString("borough")),
-                rs.getObject("shift_date", LocalDate.class),
-                rs.getObject("start_time", LocalTime.class),
-                rs.getObject("end_time", LocalTime.class),
-                rs.getInt("capacity"),
-                rs.getInt("pay_cents"));
-    }
-
     private record ShiftSlot(LocalDate date, LocalTime start, int capacity) {
-    }
-
-    private record SignupRow(long shiftId, SignupStatus status) {
     }
 }
