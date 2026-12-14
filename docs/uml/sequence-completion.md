@@ -39,7 +39,7 @@ sequenceDiagram
     BS-->>OC: Optional of List of RosterEntry
     deactivate BS
     alt Optional is empty (no such shift, or another organizer's shift)
-        OC-->>UI: "Shift not found" page
+        OC-->>UI: Redirect to posted shifts with "This shift roster is unavailable."
     else roster is present (the list may be empty)
         OC-->>UI: Roster page with "Mark complete" on each BOOKED row
     end
@@ -53,8 +53,12 @@ sequenceDiagram
     OC->>BS: complete(organizerId, signupId)
     activate BS
     critical One database transaction
-        BS->>DB: SELECT signup status and shift owner (signups JOIN shifts) WHERE signup id = signupId
-        DB-->>BS: status and owner id (or no row)
+        BS->>DB: SELECT id, shift_id, resident_id, status FROM signups WHERE id = signupId FOR UPDATE
+        DB-->>BS: sign-up row, now locked (or no row)
+        opt sign-up exists
+            BS->>DB: SELECT organizer_id FROM shifts WHERE id = shiftId
+            DB-->>BS: owner id
+        end
         alt no such sign-up, or its shift belongs to another organizer
             Note right of BS: result = UNAVAILABLE
         else status is already COMPLETED
@@ -67,9 +71,13 @@ sequenceDiagram
     end
     BS-->>OC: CompletionResult
     deactivate BS
-    OC-->>UI: Redirect to the roster with a message for the result
+    alt COMPLETED or ALREADY_COMPLETED
+        OC-->>UI: Redirect to the roster with a message for the result
+    else UNAVAILABLE
+        OC-->>UI: Redirect to posted shifts with "This sign-up is unavailable."
+    end
     deactivate OC
-    UI-->>O: Roster shows the sign-up as COMPLETED
+    UI-->>O: Page shows the result message
 ```
 
 ## Part 2: Resident sees the completed shift and earnings

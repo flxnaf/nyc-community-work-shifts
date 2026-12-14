@@ -7,7 +7,7 @@
       <x>10</x>
       <y>10</y>
       <w>1890</w>
-      <h>1750</h>
+      <h>2150</h>
     </coordinates>
     <panel_attributes>title=Complete a shift, part 1: open the roster and mark a sign-up complete
 obj=Organizer~o ACTOR
@@ -32,7 +32,7 @@ db.&gt;bs : signup rows with resident names
 bs.&gt;oc : Optional of List&lt;RosterEntry&gt;
 combinedFragment=alt~a1 ui oc
 ui:[Optional is empty]
-oc.&gt;ui : "Shift not found" page
+oc.&gt;ui : redirect to posted shifts with "This shift roster is unavailable."
 ..=a1; ui:[roster present, may be an empty list]
 oc.&gt;ui : roster page with "Mark complete" on each BOOKED row
 --=a1; off=oc
@@ -43,8 +43,13 @@ s.&gt;oc : ORGANIZER, organizerId
 oc-&gt;&gt;&gt;bs : complete(organizerId, signupId)
 combinedFragment=critical~tx bs db
 bs:(one database transaction)
-bs-&gt;&gt;&gt;db : SELECT signup status and shift owner (signups JOIN shifts)
-db.&gt;bs : status and owner id (or no row)
+bs-&gt;&gt;&gt;db : SELECT sign-up WHERE id = signupId FOR UPDATE
+db.&gt;bs : sign-up row, now locked (or no row)
+combinedFragment=opt~o2 bs db
+bs:[sign-up exists]
+bs-&gt;&gt;&gt;db : SELECT organizer_id FROM shifts WHERE id = shiftId
+db.&gt;bs : owner id
+--=o2
 combinedFragment=alt~a2 bs db
 bs:[sign-up missing, or another organizer's shift]
 bs.&gt;oc : UNAVAILABLE
@@ -55,15 +60,20 @@ bs-&gt;&gt;&gt;db : UPDATE signup SET status = COMPLETED WHERE status = BOOKED
 db.&gt;bs : 1 row updated
 bs.&gt;oc : COMPLETED
 --=a2; --=tx
-oc.&gt;ui : redirect to the roster with a message for the result; off=oc
-ui.&gt;o : roster shows the sign-up as COMPLETED</panel_attributes>
+combinedFragment=alt~a3 ui oc
+ui:[COMPLETED or ALREADY_COMPLETED]
+oc.&gt;ui : redirect to the roster with a message for the result
+..=a3; ui:[UNAVAILABLE]
+oc.&gt;ui : redirect to posted shifts with "This sign-up is unavailable."
+--=a3; off=oc
+ui.&gt;o : the page shows the result message</panel_attributes>
     <additional_attributes/>
   </element>
   <element>
     <id>UMLSequenceAllInOne</id>
     <coordinates>
       <x>10</x>
-      <y>1800</y>
+      <y>2200</y>
       <w>1130</w>
       <h>910</h>
     </coordinates>

@@ -17,8 +17,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import javax.sql.DataSource;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,9 +25,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,7 +44,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 /**
- * Runs BookingService against an in-memory H2 database. Each test inserts its own fixture:
+ * Runs BookingService against an in-memory H2 database created from the app's schema.sql.
+ * Each test inserts its own fixture:
  * one organizer who posts a two-spot shift, a second organizer, and residents A, B and C.
  * Tests are not wrapped in a transaction, so the service's own transactions and row locks
  * behave as they do in the running app.
@@ -76,8 +73,6 @@ class BookingServiceTest {
     private BookingService bookings;
     @Autowired
     private JdbcTemplate jdbc;
-    @Autowired
-    private DataSource dataSource;
 
     private long organizer;
     private long otherOrganizer;
@@ -88,7 +83,6 @@ class BookingServiceTest {
 
     @BeforeEach
     void insertFixture() {
-        new ResourceDatabasePopulator(new ClassPathResource("booking-test-schema.sql")).execute(dataSource);
         jdbc.update("DELETE FROM signups");
         jdbc.update("DELETE FROM shifts");
         jdbc.update("DELETE FROM residents");
