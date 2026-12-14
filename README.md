@@ -1,5 +1,7 @@
 # NYC Community Work Shifts
 
+[Try the live demo on Vercel](https://nyc-community-work-shifts-demo.vercel.app/)
+
 A Java web app where city organizers post short, paid public-service shifts and residents in any of New York City's five boroughs book them. Organizers open the roster for each shift they posted and confirm completed work. Residents see their booked and completed shifts, with the fixed pay of completed shifts shown as simulated earnings.
 
 The app uses Spring Boot, Thymeleaf pages and an H2 database stored in a local file.
